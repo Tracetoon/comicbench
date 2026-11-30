@@ -47,6 +47,22 @@ export function codexCommand(): string[] {
   return bin.endsWith('.ts') ? [process.execPath, bin] : [bin];
 }
 
+/**
+ * Where the user's Codex login lives (`cli_auth_credentials_store`: file,
+ * keyring or auto), from COMICBENCH_CODEX_AUTH_STORE or the user's Codex
+ * config; undefined leaves Codex's default.
+ */
+export function credentialStore(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const forced = env.COMICBENCH_CODEX_AUTH_STORE?.trim();
+  if (forced) return /^[a-z]+$/.test(forced) ? forced : undefined;
+  const home = env.CODEX_HOME ?? join(env.HOME ?? env.USERPROFILE ?? '', '.codex');
+  const file = join(home, 'config.toml');
+  if (!existsSync(file)) return undefined;
+  // Top-level keys only: the setting sits before the first [table].
+  const top = readFileSync(file, 'utf8').split(/^\s*\[/m)[0] ?? '';
+  return /^\s*cli_auth_credentials_store\s*=\s*"([a-z]+)"/m.exec(top)?.[1];
+}
+
 /** Rate-limit retries before a call gives up. */
 export const RATE_LIMIT_TRIES = 6;
 
@@ -81,6 +97,10 @@ async function codexOnce(c: CodexCall): Promise<CodexResult & { limited?: boolea
   // without it Codex can't sandbox commands on Windows: workspace-write falls
   // back to read-only and every shell call is rejected. Set it explicitly.
   if (process.platform === 'win32') args.push('-c', `windows.sandbox="${process.env.COMICBENCH_WINDOWS_SANDBOX ?? 'elevated'}"`);
+  // It drops the user's credential store too: a login kept in the OS keyring
+  // reads as no login at all (401, no bearer). Keep the store the user chose.
+  const store = credentialStore();
+  if (store) args.push('-c', `cli_auth_credentials_store="${store}"`);
   for (const d of c.addDirs ?? []) args.push('--add-dir', d);
   if (c.model) args.push('-m', c.model);
   // Without the user's config Codex defaults to no reasoning; prbench's writers and judges use medium.

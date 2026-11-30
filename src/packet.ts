@@ -21,7 +21,9 @@ export interface GenreOption {
   notes?: string;
   /** The five personas this comic casts from, when the genre has a roster (Tracetoon's casting.ts castOffer). */
   castOffer?: { kind: 'party' | 'side-only'; personas: { id: string; role: string; name: string; details: string; required?: true; lead?: true }[] };
-  /** The cast generated from the isekai archetype guide (Tracetoon's isekai/casting.ts). */
+  /** The cast generated from a genre package's archetype guide (Tracetoon's genre/cast.ts); older snapshots call it isekaiCast. */
+  generatedCast?: NonNullable<GenreOption['isekaiCast']>;
+  /** The cast generated from the isekai archetype guide (Tracetoon's isekai/casting.ts, before genre packages). */
   isekaiCast?: {
     preset: { id: string; label: string; scope: string; sustainPlan: string; requiredFunctions: string[] };
     lead: IsekaiMember;
@@ -193,6 +195,26 @@ Read these packet files (they sit next to this one):
     types are humans with a few traits (ears, a tail, scale patches, horns).
     Describe the traits; never write the species word ("lizardfolk",
     "catfolk"), which an image model draws as an animal-headed creature.
+  - Set \`castPreset\` to the cast's preset id, \`lead\` to
+    {"persona": the lead's archetype id, "name": their name}, \`place\` to the
+    one place the whole comic happens, and every panel's \`background\` to
+    detailed, soft or speed-lines.` : ''}${input.genres.some((g) => g.generatedCast) ? `
+  A genre's \`generatedCast\` is this comic's cast, generated from the
+  genre's archetype guide: a lead, companions and local contacts, each with
+  the guide's full recipe (core, look, engine, kit, variants). If you choose
+  that genre, you make every decision; the image model gets only the results:
+  - Put the lead on the page, plus at most \`onPage.companions\` companions
+    and at most \`onPage.contacts\` contacts, picked for this PR's story. The
+    lead drives it.
+  - Give each one an original name and ONE final design: pick among the
+    recipe's options and variants, then write the silhouette, hair, outfit,
+    role prop and behavioral contradiction as plain decided facts (no "or",
+    no "such as", no menus). Set each character's \`archetype\` to its id.
+  - Where a member has a \`presentation\`, draw that body: most non-human
+    types are a human or humanoid body with a few traits (ears, a tail, scale
+    patches, horns, forehead ridges). Describe the traits; never write a
+    species word ("lizardfolk", "catfolk"), which an image model draws as an
+    animal-headed creature.
   - Set \`castPreset\` to the cast's preset id, \`lead\` to
     {"persona": the lead's archetype id, "name": their name}, \`place\` to the
     one place the whole comic happens, and every panel's \`background\` to

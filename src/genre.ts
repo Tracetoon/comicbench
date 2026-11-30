@@ -4,7 +4,8 @@
  * genre option a comic packet offers. comicbench takes the genre under test
  * as such a file, the same way a user adds one to Tracetoon.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import type { GenreOption } from './packet.ts';
 
 export function parseGenre(text: string): GenreOption {
@@ -55,4 +56,7 @@ export function parseGenre(text: string): GenreOption {
   };
 }
 
-export const readGenre = (path: string) => parseGenre(readFileSync(path, 'utf8'));
+/** A genre's manifest: the file itself, or a Tracetoon genre package folder's genre.md. */
+export const genreManifest = (path: string) => (statSync(path).isDirectory() ? join(path, 'genre.md') : path);
+
+export const readGenre = (path: string) => parseGenre(readFileSync(genreManifest(path), 'utf8'));

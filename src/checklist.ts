@@ -843,7 +843,7 @@ async function addonFor(t: { id: string; dir: string; image: string }, script: a
   const option = context?.genreOptions?.[0];
   const lead = option?.lead ?? option?.castOffer?.personas?.find((p: { lead?: boolean }) => p.lead);
   const required = option?.requiredCast ?? option?.castOffer?.personas?.find((p: { required?: boolean }) => p.required);
-  const isekai = option?.isekaiCast;
+  const isekai = option?.generatedCast ?? option?.isekaiCast;
   const members = isekai ? [isekai.lead, ...isekai.companions, ...isekai.contacts] : [];
   const cast = isekai
     ? (script?.characters ?? []).flatMap((c: { name: string; archetype?: string }) => {
@@ -947,7 +947,7 @@ async function checklistImpl(o: { round: string; model?: string; jobs?: number; 
     const addon = readJson(join(j.dir, 'checklist-addon.json'))?.addon as Addon | undefined;
     const misread = readJson(join(j.dir, 'art', 'misread.json')) as { reviews: unknown[]; redraws: number; concern: boolean } | undefined;
     const leadAxis = (option?.lead ?? option?.castOffer?.personas?.find((p: { lead?: boolean }) => p.lead))?.role as string | undefined;
-    const isekai = option?.isekaiCast as { preset: { id: string }; lead: { archetype: string } } | undefined;
+    const isekai = (option?.generatedCast ?? option?.isekaiCast) as { preset: { id: string }; lead: { archetype: string } } | undefined;
     const lint = readJson(join(j.dir, 'art', 'prompt-lint.json')) as string[] | undefined;
     const required = (option?.requiredCast ?? option?.castOffer?.personas?.find((p: { required?: boolean }) => p.required))?.id as string | undefined;
     return [{ id: j.id, checklist: JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')) as Checklist, script, ...(offer ? { offer } : {}), ...(offers ? { offers } : {}), ...(scenes ? { scenes } : {}), ...(required ? { required } : {}), ...(addon ? { addon } : {}), ...(misread ? { misread } : {}), ...(leadAxis ? { leadAxis } : {}), ...(isekai ? { preset: isekai.preset.id } : {}), ...(lint ? { lint } : {}) }];

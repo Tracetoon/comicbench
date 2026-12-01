@@ -1,0 +1,20 @@
+{
+  "name": "r23",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "arms": [
+    { "name": "r23-so-v2", "label": "Space opera v2: era-matched cinematic styles, PR-carrying props and settings, casts that read, matched offers (Tracetoon space-opera-v2)", "genre": ".comicbench-cache/tracetoon-r23/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r23", "jobs": 6 },
+    { "name": "r23-so-v2-free", "label": "Space opera v2 without the era styles (the author picks the style, as in round 22)", "genre": ".comicbench-cache/genres/space-opera-v2-free", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r23", "jobs": 6 }
+  ],
+  "references": [
+    { "round": "results/r22-so-package", "label": "Round 22: space opera as a genre package" },
+    { "round": "results/r22-release", "label": "Round 22: rc.53 anime-fantasy release" }
+  ],
+  "arenas": [["r22-so-package", "r23-so-v2"], ["r22-so-package", "r23-so-v2-free"], ["r23-so-v2-free", "r23-so-v2"], ["r22-release", "r23-so-v2"]],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 4,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

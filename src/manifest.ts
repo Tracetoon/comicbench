@@ -20,6 +20,8 @@ export interface RoundManifest {
   genre: { path: string; hash: string };
   tracetoon: string;
   authorIsolation: string;
+  /** A restyle arm: another round's scripts drawn again in one style. */
+  restyle?: { from: string; fromRuntimeHash: string; style: string };
 }
 
 export function readRoundManifest(round: string): RoundManifest {

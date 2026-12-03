@@ -1,0 +1,27 @@
+{
+  "name": "r24",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r24-so-v21", "label": "Space opera v2.1: space-saga comic styles by the lead's era (space-modern moody, newsstand space-classic, space-anime), body tells at page size, one big screen for on-screen changes (Tracetoon space-opera-v2 99909d8)", "genre": ".comicbench-cache/tracetoon-r24/genres/space-opera", "skill": ".comicbench-cache/skills/r24", "tracetoon": ".comicbench-cache/tracetoon-r24", "jobs": 6 }
+  ],
+  "references": [
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" },
+    { "round": "results/r23-so-v2", "label": "Round 23: space opera v2 (space-cinematic era styles)" },
+    { "round": "results/r22-release", "label": "Round 22: rc.53 anime-fantasy release" },
+    { "round": "results/r24-modern-moody", "label": "Round 24 probe: v2's scripts redrawn in the moody modern look" }
+  ],
+  "arenas": [
+    ["r23-so-package", "r24-so-v21"],
+    ["r23-so-v2", "r24-so-v21"],
+    ["r22-release", "r24-so-v21"],
+    ["r24-modern-moody", "r24-so-v21"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

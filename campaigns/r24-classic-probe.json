@@ -1,0 +1,25 @@
+{
+  "name": "r24-classic-probe",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r24-classic-newsstand", "label": "Round 23 v2's scripts redrawn: space-classic as a 1977 newsstand page (yellowed newsprint, loose brush inks, muted four-color, cream balloons, outlined sound effects), from the user's 1977 issue", "genre": ".comicbench-cache/tracetoon-r24-classic2/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r24-classic2", "jobs": 12, "scriptsFrom": "results/r23-so-v2", "style": "space-classic" }
+  ],
+  "references": [
+    { "round": "results/r24-classic", "label": "Round 24 probe: the first classic look (clean inks on white paper, light halftone)" },
+    { "round": "results/r23-so-v2", "label": "Round 23: space opera v2 as drawn" },
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" }
+  ],
+  "arenas": [
+    ["r24-classic", "r24-classic-newsstand", "matched"],
+    ["r23-so-v2", "r24-classic-newsstand", "matched"],
+    ["r23-so-package", "r24-classic-newsstand", "matched"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

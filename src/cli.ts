@@ -288,13 +288,14 @@ if (import.meta.main) {
       const [a, b] = positional;
       const pairing = flags.get('pairing')?.[0];
       if (!a || !b || (pairing !== undefined && pairing !== 'matched')) {
-        throw new Error('usage: comicbench arena <round-a> <round-b> [--out <dir>] [--model-2 <model>] [--share-2 0.3] [--only a,b] [--pairing matched]');
+        throw new Error('usage: comicbench arena <round-a> <round-b> [--out <dir>] [--model <model>] [--model-2 <model>] [--share-2 0.3] [--only a,b] [--pairing matched]');
       }
       const { runArena, ARENA_CRITERIA } = await import('./arena.ts');
       const m2 = flags.get('model-2')?.[0];
       const { out, report } = await runArena({
         a: resolve(a),
         b: resolve(b),
+        ...(flags.get('model')?.[0] ? { model: flags.get('model')![0]! } : {}),
         ...(flags.get('out')?.[0] ? { out: resolve(flags.get('out')![0]!) } : {}),
         ...(m2 ? { model2: m2, share2: Number(flags.get('share-2')?.[0] ?? 0.3) } : {}),
         ...(flags.get('only')?.[0] ? { only: flags.get('only')![0]!.split(',') } : {}),

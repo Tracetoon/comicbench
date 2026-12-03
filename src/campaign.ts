@@ -39,6 +39,13 @@ export interface CampaignSpec {
   /** Pairs of round names (arm or reference) to judge head to head. */
   arenas?: [string, string][];
   secondJudge?: { model: string; share?: number };
+  /**
+   * The Codex model for every author, judge and arena call. Set it whenever
+   * the round is compared with rounds drawn earlier: Codex's default moves with
+   * its releases (0.173.0 switched it from gpt-6.2-sol to gpt-5.6-terra, so
+   * round 23's first run was written and judged by another model than round 22).
+   */
+  model?: string;
   /** Comics per arm drawn before the canary check (default 3); 0 turns it off. */
   canary?: number;
   /** Text calls at once (default 24). */
@@ -67,9 +74,23 @@ const drawn = (round: string, id: string) => {
 
 const readJson = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')) : undefined);
 
+/** The models Codex reported for a comic's author calls (its log header's `model:` line). */
+export function reportedModels(dir: string): string[] {
+  const root = join(dir, 'author');
+  if (!existsSync(root)) return [];
+  const models = readdirSync(root).flatMap((n) => {
+    const log = join(root, n, 'codex.log');
+    const m = existsSync(log) ? /^model:\s*(\S+)/m.exec(readFileSync(log, 'utf8').slice(0, 4000)) : null;
+    return m ? [m[1]!] : [];
+  });
+  return [...new Set(models)];
+}
+
 /** Problems with one drawn comic that mean the run is broken, for the canary. */
-export function canaryProblems(s: ComicState): string[] {
+export function canaryProblems(s: ComicState, model?: string): string[] {
   const out: string[] = [];
+  const other = model ? reportedModels(s.dir).filter((m) => m !== model) : [];
+  if (other.length) out.push(`${s.case}#${s.sample}: Codex ran ${other.join(', ')} instead of ${model}`);
   if (s.status === 'error') out.push(`${s.case}#${s.sample}: ${s.stage ?? 'error'} ${s.error ?? ''}`.trim());
   if (readJson(join(s.dir, 'art', 'misread.json'))?.concern === true) out.push(`${s.case}#${s.sample}: misread concern after redraws`);
   const check = readJson(join(s.dir, 'check.json'));
@@ -167,6 +188,7 @@ export async function runCampaign(o: {
         out: join(results, `arena-${a}-vs-${b}`),
         onlyPairs: new Set(keys),
         jobs: keys.length,
+        ...(spec.model ? { model: spec.model } : {}),
         ...(second ? { model2: second.model, share2: second.share ?? 0.3 } : {}),
       }),
     );
@@ -199,13 +221,14 @@ export async function runCampaign(o: {
       canaryStates.push(s);
       if (spec.arms.every((a) => done.get(a.name)!.length >= canaryAt)) {
         canaryChecked = true;
-        const problems = canaryStates.flatMap(canaryProblems);
+        const problems = canaryStates.flatMap((c) => canaryProblems(c, spec.model));
+        const models = [...new Set(canaryStates.flatMap((c) => reportedModels(c.dir)))];
         mark('canary');
         if (problems.length) {
           stop = true;
           log(`canary failed; stopping the run:\n  ${problems.join('\n  ')}`);
           errors.push(...problems.map((p) => `canary: ${p}`));
-        } else log(`canary passed (${canaryStates.length} comics)`);
+        } else log(`canary passed (${canaryStates.length} comics; Codex reported ${models.join(', ') || 'no model'})`);
       }
     }
     if (!drawn(dir, id)) return;
@@ -229,6 +252,7 @@ export async function runCampaign(o: {
           out: dirs.get(arm.name)!,
           tracetoon: resolve(arm.tracetoon),
           jobs: arm.jobs ?? 12,
+          ...(spec.model ? { model: spec.model } : {}),
           ...(spec.only ? { only: spec.only } : {}),
           onComic: onComic(arm.name),
           shouldStop: () => stop,
@@ -262,7 +286,7 @@ export async function runCampaign(o: {
       runCli(['checklist', dir, '--jobs', '12']);
     }
     for (const [x, y] of spec.arenas ?? [])
-      runCli(['arena', dirs.get(x)!, dirs.get(y)!, '--jobs', '12', ...(second ? ['--model-2', second.model, '--share-2', String(second.share ?? 0.3)] : [])]);
+      runCli(['arena', dirs.get(x)!, dirs.get(y)!, '--jobs', '12', ...(spec.model ? ['--model', spec.model] : []), ...(second ? ['--model-2', second.model, '--share-2', String(second.share ?? 0.3)] : [])]);
     writeFileSync(join(home, 'measures.log'), measures.join('\n') + '\n');
     const names = [...(spec.references ?? []).map((r) => basename(r.round)), ...spec.arms.map((a) => a.name)];
     const review = buildReview({

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { writeExample } from '../scripts/make-example.ts';
 import { ARENA_CRITERIA, judgePairs, runArena } from '../src/arena.ts';
 import { keepAwake } from '../src/awake.ts';
-import { canaryProblems, pairsFor } from '../src/campaign.ts';
+import { canaryProblems, pairsFor, reportedModels } from '../src/campaign.ts';
 import { codexExec } from '../src/codex.ts';
 import { gate, inLane, RATE_LIMIT, withSlot } from '../src/gate.ts';
 import type { RoundManifest } from '../src/manifest.ts';
@@ -116,6 +116,19 @@ test('the canary flags errors, failed checks and broken offers', () => {
   writeFileSync(join(dir, 'packet', 'comic.json'), JSON.stringify({ personas: ['goddess'], meme: 'truck', style: 'anime-fantasy' }));
   expect(canaryProblems(state)).toHaveLength(3);
   expect(canaryProblems({ ...state, status: 'error', stage: 'author', error: 'boom' })[0]).toContain('author boom');
+});
+
+test('the canary reads the model Codex reported and flags another one than the pinned model', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'comicbench-model-'));
+  mkdirSync(join(dir, 'author', '1'), { recursive: true });
+  mkdirSync(join(dir, 'art'), { recursive: true });
+  writeFileSync(join(dir, 'art', 'page.png'), PNG);
+  writeFileSync(join(dir, 'author', '1', 'codex.log'), 'OpenAI Codex v0.173.0\n--------\nworkdir: /x\nmodel: gpt-5.6-terra\nprovider: openai\n');
+  const state = { case: 'x', sample: 1, dir, status: 'judged' as const };
+  expect(reportedModels(dir)).toEqual(['gpt-5.6-terra']);
+  expect(canaryProblems(state)).toEqual([]);
+  expect(canaryProblems(state, 'gpt-5.6-terra')).toEqual([]);
+  expect(canaryProblems(state, 'gpt-6.2-sol')).toEqual(['x#1: Codex ran gpt-5.6-terra instead of gpt-6.2-sol']);
 });
 
 test('streamed arena pairs give the same report as a batch run, and the report reads only the cache', async () => {

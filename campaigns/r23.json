@@ -3,6 +3,7 @@
   "cases": "cases-local",
   "split": "dev",
   "samples": 2,
+  "model": "gpt-6.2-sol",
   "arms": [
     { "name": "r23-so-v2", "label": "Space opera v2: era-matched cinematic styles, PR-carrying props and settings, casts that read, matched offers (Tracetoon space-opera-v2)", "genre": ".comicbench-cache/tracetoon-r23/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r23", "jobs": 6 },
     { "name": "r23-so-v2-free", "label": "Space opera v2 without the era styles (the author picks the style, as in round 22)", "genre": ".comicbench-cache/genres/space-opera-v2-free", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r23", "jobs": 6 }

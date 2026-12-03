@@ -26,6 +26,17 @@ export interface CampaignArm {
   skill: string;
   tracetoon: string;
   jobs?: number;
+  /** A restyle arm: draw this round's scripts again (no author step) in `style`. */
+  scriptsFrom?: string;
+  style?: string;
+}
+
+/** An arena: two round names, judged on every within-case pair, or `matched` (same case and sample only). */
+export type CampaignArena = [string, string] | [string, string, 'matched'];
+
+/** An arena's folder; a matched arena has its own, since one folder holds one pairing. */
+export function arenaDir(results: string, [x, y, pairing]: CampaignArena): string {
+  return join(results, `arena-${x}-vs-${y}${pairing === 'matched' ? '-matched' : ''}`);
 }
 
 export interface CampaignSpec {
@@ -36,8 +47,8 @@ export interface CampaignSpec {
   only?: string[];
   arms: CampaignArm[];
   references?: { round: string; label?: string }[];
-  /** Pairs of round names (arm or reference) to judge head to head. */
-  arenas?: [string, string][];
+  /** Pairs of round names (arm or reference) to judge head to head; a third `matched` pairs same case and sample only. */
+  arenas?: CampaignArena[];
   secondJudge?: { model: string; share?: number };
   /**
    * The Codex model for every author, judge and arena call. Set it whenever
@@ -116,9 +127,11 @@ export function canaryProblems(s: ComicState, model?: string): string[] {
 }
 
 /** The arena pair keys ("aId|bId") a newly drawn comic completes. */
-export function pairsFor(o: { side: 'a' | 'b'; id: string; otherIds: string[] }): string[] {
+export function pairsFor(o: { side: 'a' | 'b'; id: string; otherIds: string[]; matched?: boolean }): string[] {
   const c = o.id.split('#')[0];
-  return o.otherIds.filter((x) => x.split('#')[0] === c).map((x) => (o.side === 'a' ? `${o.id}|${x}` : `${x}|${o.id}`));
+  return o.otherIds
+    .filter((x) => (o.matched ? x === o.id : x.split('#')[0] === c))
+    .map((x) => (o.side === 'a' ? `${o.id}|${x}` : `${x}|${o.id}`));
 }
 
 export async function runCampaign(o: {
@@ -156,6 +169,8 @@ export async function runCampaign(o: {
   const armNames = new Set(spec.arms.map((a) => a.name));
   for (const [x, y] of spec.arenas ?? [])
     for (const n of [x, y]) if (!dirs.has(n)) throw new Error(`arena round "${n}" is neither an arm nor a reference`);
+  for (const a of spec.arms)
+    if (!a.scriptsFrom !== !a.style) throw new Error(`arm ${a.name}: a restyle arm needs both scriptsFrom and style`);
 
   // Labels for the review page.
   for (const r of spec.references ?? []) if (r.label) writeFileSync(join(resolve(r.round), 'label.txt'), r.label + '\n');
@@ -179,13 +194,15 @@ export async function runCampaign(o: {
     pending.add(p);
   };
   const second = spec.secondJudge;
-  const judgeArena = (a: string, b: string, keys: string[]) => {
+  const judgeArena = (arena: CampaignArena, keys: string[]) => {
+    const [a, b, pairing] = arena;
     if (!keys.length) return;
-    judge(`arena ${a} vs ${b} (${keys.length} pairs)`, () =>
+    judge(`arena ${a} vs ${b}${pairing ? ` (${pairing})` : ''} (${keys.length} pairs)`, () =>
       judgePairs({
         a: dirs.get(a)!,
         b: dirs.get(b)!,
-        out: join(results, `arena-${a}-vs-${b}`),
+        out: arenaDir(results, arena),
+        ...(pairing ? { pairing } : {}),
         onlyPairs: new Set(keys),
         jobs: keys.length,
         ...(spec.model ? { model: spec.model } : {}),
@@ -199,10 +216,11 @@ export async function runCampaign(o: {
     const dir = resolve(r.round);
     judge(`checklist ${basename(dir)}`, () => checkComics({ round: dir, only: comicIds(dir), jobs: 12 }));
   }
-  for (const [x, y] of spec.arenas ?? []) {
+  for (const arena of spec.arenas ?? []) {
+    const [x, y, pairing] = arena;
     if (armNames.has(x) || armNames.has(y)) continue;
     const ys = comicIds(dirs.get(y)!);
-    judgeArena(x, y, comicIds(dirs.get(x)!).flatMap((id) => pairsFor({ side: 'a', id, otherIds: ys })));
+    judgeArena(arena, comicIds(dirs.get(x)!).flatMap((id) => pairsFor({ side: 'a', id, otherIds: ys, matched: pairing === 'matched' })));
   }
   mark('referencesQueued');
 
@@ -233,11 +251,12 @@ export async function runCampaign(o: {
     }
     if (!drawn(dir, id)) return;
     judge(`checklist ${arm} ${id}`, () => checkComics({ round: dir, only: [id], jobs: 1 }));
-    for (const [x, y] of spec.arenas ?? []) {
+    for (const arena of spec.arenas ?? []) {
+      const [x, y, pairing] = arena;
       if (x !== arm && y !== arm) continue;
       const other = x === arm ? y : x;
       const otherIds = armNames.has(other) ? done.get(other)!.filter((i) => drawn(dirs.get(other)!, i)) : comicIds(dirs.get(other)!);
-      judgeArena(x, y, pairsFor({ side: x === arm ? 'a' : 'b', id, otherIds }));
+      judgeArena(arena, pairsFor({ side: x === arm ? 'a' : 'b', id, otherIds, matched: pairing === 'matched' }));
     }
   };
   await Promise.all(
@@ -253,6 +272,7 @@ export async function runCampaign(o: {
           tracetoon: resolve(arm.tracetoon),
           jobs: arm.jobs ?? 12,
           ...(spec.model ? { model: spec.model } : {}),
+          ...(arm.scriptsFrom ? { restyle: { from: resolve(arm.scriptsFrom), style: arm.style! } } : {}),
           ...(spec.only ? { only: spec.only } : {}),
           onComic: onComic(arm.name),
           shouldStop: () => stop,
@@ -285,14 +305,14 @@ export async function runCampaign(o: {
       if (armNames.has(name) && report) measures.push(`Round ${name}: ${report.comics ?? '?'} comics, headline ${report.headline ?? '?'}`);
       runCli(['checklist', dir, '--jobs', '12']);
     }
-    for (const [x, y] of spec.arenas ?? [])
-      runCli(['arena', dirs.get(x)!, dirs.get(y)!, '--jobs', '12', ...(spec.model ? ['--model', spec.model] : []), ...(second ? ['--model-2', second.model, '--share-2', String(second.share ?? 0.3)] : [])]);
+    for (const arena of spec.arenas ?? [])
+      runCli(['arena', dirs.get(arena[0])!, dirs.get(arena[1])!, '--jobs', '12', '--out', arenaDir(results, arena), ...(arena[2] ? ['--pairing', arena[2]] : []), ...(spec.model ? ['--model', spec.model] : []), ...(second ? ['--model-2', second.model, '--share-2', String(second.share ?? 0.3)] : [])]);
     writeFileSync(join(home, 'measures.log'), measures.join('\n') + '\n');
     const names = [...(spec.references ?? []).map((r) => basename(r.round)), ...spec.arms.map((a) => a.name)];
     const review = buildReview({
       round: dirs.get(names[0]!)!,
       rounds: names.slice(1).map((n) => dirs.get(n)!),
-      arenas: (spec.arenas ?? []).map(([x, y]) => join(results, `arena-${x}-vs-${y}`)),
+      arenas: (spec.arenas ?? []).map((arena) => arenaDir(results, arena)),
       out: join(home, 'review'),
       ...(spec.reviewTracetoon ? { tracetoon: resolve(spec.reviewTracetoon) } : {}),
     });

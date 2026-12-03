@@ -65,6 +65,47 @@ export interface RoundOpts {
   onComic?: (s: ComicState) => void;
   /** Checked before each new comic; true stops the round (a failed canary). */
   shouldStop?: () => boolean;
+  /**
+   * Draw another round's scripts again in one style, without the author step:
+   * the same stories, a different look (round 24's style probe).
+   */
+  restyle?: { from: string; style: string };
+}
+
+/**
+ * Seeds a restyled comic from another round's comic folder: its packet (the
+ * script, context and brief), author logs and recent list, never its art or
+ * judgments. The script takes the new style (and that style's palette when its
+ * own doesn't fit), loses the avoid notes its misread redraws added, and the
+ * context assigns the new style so the check holds it.
+ */
+export function seedRestyle(o: { from: string; to: string; style: string; tt: Pick<Tt, 'styleById' | 'misread'> }): void {
+  const preset = o.tt.styleById(o.style) as { id: string; family: string; palettes: string[] } | undefined;
+  if (!preset) throw new Error(`Restyle: ${o.style} is not a style preset in the Tracetoon under test.`);
+  const script = readJson<Record<string, unknown> & { palette?: string; avoid?: string[] }>(join(o.from, 'packet', 'comic.json'));
+  if (!script) throw new Error(`Restyle: no script at ${join(o.from, 'packet', 'comic.json')}.`);
+  mkdirSync(o.to, { recursive: true });
+  cpSync(join(o.from, 'packet'), join(o.to, 'packet'), { recursive: true });
+  if (existsSync(join(o.from, 'author'))) cpSync(join(o.from, 'author'), join(o.to, 'author'), { recursive: true });
+  for (const f of ['recent.json', 'packet-args.json']) if (existsSync(join(o.from, f))) cpSync(join(o.from, f), join(o.to, f));
+  const misread = readJson<{ reviews?: unknown[]; redraws?: number }>(join(o.from, 'art', 'misread.json'));
+  const added = new Set<string>((misread?.reviews ?? []).slice(0, misread?.redraws ?? 0).flatMap((r) => (o.tt.misread?.avoidFrom(r) ?? []) as string[]));
+  const avoid = (script.avoid ?? []).filter((a) => !added.has(a));
+  const { avoid: _dropped, ...rest } = script;
+  const restyled = {
+    ...rest,
+    style: preset.id,
+    styleFamily: preset.family,
+    ...(script.palette ? { palette: preset.palettes.includes(script.palette) ? script.palette : preset.palettes[0] } : {}),
+    ...(avoid.length ? { avoid } : {}),
+  };
+  writeFileSync(join(o.to, 'packet', 'comic.json'), JSON.stringify(restyled, null, 2) + '\n');
+  const contextFile = join(o.to, 'packet', 'context.json');
+  const context = readJson<{ genreOptions?: { assignedStyle?: string }[] }>(contextFile);
+  if (context?.genreOptions?.[0]) {
+    context.genreOptions[0].assignedStyle = preset.id;
+    writeFileSync(contextFile, JSON.stringify(context, null, 2) + '\n');
+  }
 }
 
 /** Tracetoon's CLI bundled into one file (built once per round), for the author's packet. */
@@ -457,6 +498,7 @@ async function oneComic(c: Case, sample: number, o: RoundOpts, tt: Tt, genreText
     if (previousScript) recent.list.unshift({ id: `${id}#${sample}`, summary: tt.comicSummary(previousScript) });
     return prior.gates.outputContract ? state({ status: 'judged' }) : state({ status: 'gated', stage: 'check' });
   }
+  if (o.restyle && !existsSync(comicJson)) seedRestyle({ from: join(o.restyle.from, 'comics', id, String(sample)), to: dir, style: o.restyle.style, tt });
   mkdirSync(packet, { recursive: true });
   const cli = ['bun', join(o.tracetoon, 'src', 'cli.ts')];
 
@@ -540,6 +582,9 @@ async function oneComic(c: Case, sample: number, o: RoundOpts, tt: Tt, genreText
     pointAtPacketDiff(c.dir, packet);
     hold(recent, `${id}#${sample}`, { ...drawn, pick: picked.pick });
   }
+
+  // A restyle arm draws the scripts it was given; it never writes one.
+  if (o.restyle && !existsSync(comicJson)) return state({ status: 'error', stage: 'restyle', error: 'no seeded script' });
 
   // 2. Author.
   //    sandbox (default): Codex works in the packet folder under its
@@ -885,6 +930,9 @@ export async function runRound(o: RoundOpts) {
     authorIsolation: o.author === 'inline' ? 'inline packet with local file tools disabled' : 'workspace-write sandbox with judge files omitted from author packet',
     order: tasks.map(({ c, sample }) => `${c.meta.id}#${sample}`),
     cases: cases.map((c) => ({ id: c.meta.id, sha256: c.meta.sha256 })),
+    ...(o.restyle
+      ? { restyle: { from: o.restyle.from, fromRuntimeHash: readJson<{ runtimeHash?: string }>(join(o.restyle.from, 'manifest.json'))?.runtimeHash ?? 'unknown', style: o.restyle.style } }
+      : {}),
   };
   const prior = readJson<RoundManifest & { startedAt: string }>(manifestFile);
   if (prior) {

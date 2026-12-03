@@ -5,11 +5,12 @@ import { join, resolve } from 'node:path';
 import { writeExample } from '../scripts/make-example.ts';
 import { ARENA_CRITERIA, judgePairs, runArena } from '../src/arena.ts';
 import { keepAwake } from '../src/awake.ts';
-import { canaryProblems, pairsFor, reportedModels } from '../src/campaign.ts';
+import { arenaDir, canaryProblems, pairsFor, reportedModels } from '../src/campaign.ts';
 import { codexExec } from '../src/codex.ts';
 import { gate, inLane, RATE_LIMIT, withSlot } from '../src/gate.ts';
 import type { RoundManifest } from '../src/manifest.ts';
 import { RUBRIC_VERSION } from '../src/rubric.ts';
+import { seedRestyle } from '../src/round.ts';
 
 const fake = resolve(import.meta.dir, 'fake-codex.ts');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRz0AAAAASUVORK5CYII=', 'base64');
@@ -129,6 +130,42 @@ test('the canary reads the model Codex reported and flags another one than the p
   expect(canaryProblems(state)).toEqual([]);
   expect(canaryProblems(state, 'gpt-5.6-terra')).toEqual([]);
   expect(canaryProblems(state, 'gpt-6.2-sol')).toEqual(['x#1: Codex ran gpt-5.6-terra instead of gpt-6.2-sol']);
+});
+
+test('a matched arena pairs each comic with the same case and sample only, in its own folder', () => {
+  expect(pairsFor({ side: 'a', id: 'x#1', otherIds: ['x#1', 'x#2', 'y#1'] })).toEqual(['x#1|x#1', 'x#1|x#2']);
+  expect(pairsFor({ side: 'a', id: 'x#1', otherIds: ['x#1', 'x#2', 'y#1'], matched: true })).toEqual(['x#1|x#1']);
+  expect(pairsFor({ side: 'b', id: 'x#2', otherIds: ['x#1', 'x#2'], matched: true })).toEqual(['x#2|x#2']);
+  expect(arenaDir('/r', ['a', 'b'])).toBe('/r/arena-a-vs-b');
+  expect(arenaDir('/r', ['a', 'b', 'matched'])).toBe('/r/arena-a-vs-b-matched');
+});
+
+test('a restyle seeds the source script in the new style, without its art or the avoid notes its redraws added', () => {
+  const root = mkdtempSync(join(tmpdir(), 'comicbench-restyle-'));
+  const from = join(root, 'from');
+  mkdirSync(join(from, 'packet'), { recursive: true });
+  mkdirSync(join(from, 'art'), { recursive: true });
+  mkdirSync(join(from, 'author', '1'), { recursive: true });
+  writeFileSync(join(from, 'packet', 'comic.json'), JSON.stringify({ title: 'T', style: 'space-cinematic', styleFamily: 'american', palette: 'limited', avoid: ['authored note', 'a mop that reads as a weapon'] }));
+  writeFileSync(join(from, 'packet', 'context.json'), JSON.stringify({ genreOptions: [{ assignedStyle: 'space-cinematic', id: 'space-opera' }] }));
+  writeFileSync(join(from, 'art', 'page.png'), PNG);
+  writeFileSync(join(from, 'art', 'misread.json'), JSON.stringify({ reviews: [{ flag: 'mop' }, { flag: 'none' }], redraws: 1, concern: false }));
+  writeFileSync(join(from, 'author', '1', 'codex.log'), 'model: gpt-6.2-sol\n');
+  writeFileSync(join(from, 'recent.json'), '[]');
+  const tt = {
+    styleById: (id: string) => (id === 'space-modern' ? { id, family: 'american', palettes: ['full-color'] } : undefined),
+    misread: { avoidFrom: (r: { flag: string }) => (r.flag === 'mop' ? ['a mop that reads as a weapon'] : []) },
+  };
+  const to = join(root, 'to');
+  seedRestyle({ from, to, style: 'space-modern', tt: tt as never });
+  const script = JSON.parse(readFileSync(join(to, 'packet', 'comic.json'), 'utf8'));
+  expect(script).toEqual({ title: 'T', style: 'space-modern', styleFamily: 'american', palette: 'full-color', avoid: ['authored note'] });
+  expect(JSON.parse(readFileSync(join(to, 'packet', 'context.json'), 'utf8')).genreOptions[0]).toEqual({ assignedStyle: 'space-modern', id: 'space-opera' });
+  expect(existsSync(join(to, 'art'))).toBe(false);
+  expect(existsSync(join(to, 'author', '1', 'codex.log'))).toBe(true);
+  expect(existsSync(join(to, 'recent.json'))).toBe(true);
+  expect(() => seedRestyle({ from, to: join(root, 'x'), style: 'nope', tt: tt as never })).toThrow('not a style preset');
+  expect(() => seedRestyle({ from: join(root, 'missing'), to: join(root, 'y'), style: 'space-modern', tt: tt as never })).toThrow('no script');
 });
 
 test('streamed arena pairs give the same report as a batch run, and the report reads only the cache', async () => {

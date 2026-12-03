@@ -1,5 +1,5 @@
 {
-  "name": "r24-classic",
+  "name": "r24-classic-probe",
   "cases": "cases-local",
   "split": "dev",
   "samples": 2,

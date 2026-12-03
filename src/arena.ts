@@ -11,6 +11,7 @@
  *
  *   comicbench arena <round-a> <round-b> [--out <dir>] [--model-2 <m>] [--share-2 0.3]
  */
+import { genreManifest } from './genre.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { caseProblems, loadCases, sha256 } from './cases.ts';
@@ -309,7 +310,7 @@ async function arenaImpl(o: ArenaOpts) {
   const casesDir = o.cases ?? manifest.casesDir;
   const cases = new Map(loadCases(casesDir).map((c) => [c.meta.id, c]));
   const genreName = (m: { genre?: { path?: string } }) => {
-    const text = m.genre?.path && existsSync(m.genre.path) ? readFileSync(m.genre.path, 'utf8') : '';
+    const text = m.genre?.path && existsSync(m.genre.path) ? readFileSync(genreManifest(m.genre.path), 'utf8') : '';
     return /^name:\s*(.+)$/m.exec(text)?.[1]?.trim();
   };
   // Only a genre both rounds share is named; otherwise the judge would treat one arm as off-brief.

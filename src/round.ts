@@ -16,14 +16,14 @@
  * through Codex (src/codex.ts). Steps whose outputs exist are skipped, so a
  * round resumes where it stopped.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { caseProblems, loadCases, sha256, type Case } from './cases.ts';
 import { codexCommand, codexExec } from './codex.ts';
 import { writePacket } from './cli.ts';
 import { inLane, withSlot } from './gate.ts';
 import type { GenreOption } from './packet.ts';
-import { readGenre } from './genre.ts';
+import { genreManifest, readGenre } from './genre.ts';
 import {
   BLIND_IDS,
   BLIND_SCHEMA,
@@ -157,29 +157,33 @@ export async function tracetoonModules(root: string) {
   // casting.ts exists only in Tracetoon builds that rotate casting (round 7 on).
   const casting = existsSync(join(root, 'src', 'comic', 'casting.ts')) ? await import(join(root, 'src', 'comic', 'casting.ts')) : undefined;
   // Cast offers (round 8 on): the genre file's roster, parsed by the Tracetoon under test.
-  const genreFile = casting?.castOffer ? await import(join(root, 'src', 'comic', 'genreFile.ts')) : undefined;
+  // From genre packages on (round 22), genre/load.ts reads a manifest file or a package folder.
+  const packages = existsSync(join(root, 'src', 'comic', 'genre', 'load.ts'));
+  const genreFile = casting?.castOffer ? await import(join(root, 'src', 'comic', packages ? 'genre/load.ts' : 'genreFile.ts')) : undefined;
+  const loadGenre = (mod: { parseGenreFile: (t: string) => { genre?: any }; readGenrePath?: (p: string) => { genre?: any } }, genrePath: string) =>
+    mod.readGenrePath ? mod.readGenrePath(genrePath).genre : mod.parseGenreFile(readFileSync(genrePath, 'utf8')).genre;
   // From round 11 the snapshot builds the whole genre option itself (cast offer, lead,
   // required archetype, memes, assigned style), so the bench can't drift from production.
   const optionFor =
     casting?.leadPick && genreFile
       ? (genrePath: string, seed: string, recentMemes: string[], recentLeads: string[], recentPresets: string[] = [], description = '', cooldown?: Cooldown, recentLayouts: string[][] = [], recentSettings: string[] = []): Partial<GenreOption> => {
-          const g = genreFile.parseGenreFile(readFileSync(genrePath, 'utf8')).genre;
+          const g = loadGenre(genreFile, genrePath);
           if (!g) return {};
           let opt = genres.genreOptions([], { pinned: g.id, catalog: [g], seed, recentMemes, recentLeads, recentPresets, ...(cooldown ? { cooldown } : {}), recentLayouts, recentSettings, prText: description })[0] ?? {};
           // Round 13 on: an isekai cast's scenes are matched to the PR, as at production's packet step.
           if (genres.withSceneOffers) opt = genres.withSceneOffers([opt], { description }, recentMemes)[0] ?? opt;
-          const { castOffer, memeOffer, assignedStyle, requiredCast, lead, archetypes, isekaiCast, sceneOffer, pitches, memeList, assignedLayout, tropeOffer, assignedSetting, settingOffer, adventureOnly } = opt as GenreOption;
-          return { ...(castOffer ? { castOffer, archetypes } : {}), ...(memeOffer ? { memeOffer } : {}), ...(assignedStyle ? { assignedStyle } : {}), ...(requiredCast ? { requiredCast } : {}), ...(lead ? { lead } : {}), ...(isekaiCast ? { isekaiCast } : {}), ...(sceneOffer ? { sceneOffer } : {}), ...(pitches ? { pitches } : {}), ...(memeList ? { memeList } : {}), ...(assignedLayout ? { assignedLayout } : {}), ...(tropeOffer ? { tropeOffer } : {}), ...(assignedSetting ? { assignedSetting } : {}), ...(settingOffer ? { settingOffer } : {}), ...(adventureOnly ? { adventureOnly } : {}) };
+          const { castOffer, memeOffer, assignedStyle, requiredCast, lead, archetypes, isekaiCast, generatedCast, sceneOffer, pitches, memeList, assignedLayout, tropeOffer, assignedSetting, settingOffer, adventureOnly } = opt as GenreOption;
+          return { ...(castOffer ? { castOffer, archetypes } : {}), ...(memeOffer ? { memeOffer } : {}), ...(assignedStyle ? { assignedStyle } : {}), ...(requiredCast ? { requiredCast } : {}), ...(lead ? { lead } : {}), ...(isekaiCast ? { isekaiCast } : {}), ...(generatedCast ? { generatedCast } : {}), ...(sceneOffer ? { sceneOffer } : {}), ...(pitches ? { pitches } : {}), ...(memeList ? { memeList } : {}), ...(assignedLayout ? { assignedLayout } : {}), ...(tropeOffer ? { tropeOffer } : {}), ...(assignedSetting ? { assignedSetting } : {}), ...(settingOffer ? { settingOffer } : {}), ...(adventureOnly ? { adventureOnly } : {}) };
         }
       : undefined;
   // The misread review (round 11 on): what a finished image could look like at a glance.
   const misread = existsSync(join(root, 'src', 'comic', 'misread.ts')) ? await import(join(root, 'src', 'comic', 'misread.ts')) : undefined;
   // Genre memes and style mixes (round 9 on).
   const memes = existsSync(join(root, 'src', 'comic', 'memes.ts')) ? await import(join(root, 'src', 'comic', 'memes.ts')) : undefined;
-  const genreFileMod = genreFile ?? (memes ? await import(join(root, 'src', 'comic', 'genreFile.ts')) : undefined);
+  const genreFileMod = genreFile ?? (memes ? await import(join(root, 'src', 'comic', packages ? 'genre/load.ts' : 'genreFile.ts')) : undefined);
   const memeExtras = memes && genreFileMod
     ? (genrePath: string, seed: string, roles: string[] | undefined, recent: string[]): { memeOffer?: GenreOption['memeOffer']; assignedStyle?: string } => {
-        const g = genreFileMod.parseGenreFile(readFileSync(genrePath, 'utf8')).genre;
+        const g = loadGenre(genreFileMod, genrePath);
         const offer = memes.memeOffer(g?.memes, seed, { recent, ...(roles ? { roles } : {}) });
         const style = memes.stylePick(g?.styleMix, seed);
         return { ...(offer ? { memeOffer: offer } : {}), ...(style ? { assignedStyle: style } : {}) };
@@ -189,7 +193,7 @@ export async function tracetoonModules(root: string) {
   const castOffer =
     casting?.castOffer && genreFile
       ? (genrePath: string, seed: string): { castOffer?: GenreOption['castOffer']; requiredCast?: GenreOption['requiredCast'] } => {
-          const g = genreFile.parseGenreFile(readFileSync(genrePath, 'utf8')).genre;
+          const g = loadGenre(genreFile, genrePath);
           const hint = casting.diverseHint?.(g?.diverseCast, seed);
           const plain = casting.castOffer(g?.cast, seed);
           const offer = plain && hint ? casting.withRequired(plain, hint) : plain;
@@ -198,7 +202,17 @@ export async function tracetoonModules(root: string) {
       : undefined;
   // Brainstorm-then-select for isekai comics (round 14 on): cooldowns, the judge's prompt and the pick.
   const pitches = existsSync(join(root, 'src', 'comic', 'isekai', 'pitches.ts')) ? await import(join(root, 'src', 'comic', 'isekai', 'pitches.ts')) : undefined;
-  return { draw: draw.draw, svgToPng: raster.svgToPng, pageText: script.pageText, styleById: styles.styleById, imageSize: compose.imageSize, comicSummary: composition.comicSummary, sceneOptions: genres.sceneOptions as ((g: unknown, recent: string[], o: { seed?: string }) => unknown[]) | undefined, genreById: genres.genreById as (id: string) => unknown, castHint: casting?.castHint as ((seed: string) => string | undefined) | undefined, castOffer, memeExtras, misread, optionFor, pitches };
+  // Per-repo cooldowns (round 14 on) need the genre's staple ids: isekai's in older snapshots, the package's
+  // own from genre packages on (only a genre with an archetype guide rotates its cast).
+  const cooldownStaples = pitches
+    ? (_genrePath: string) => new Set(((pitches.STAPLES ?? []) as { id: string }[]).map((s) => s.id))
+    : packages && genreFile
+      ? (genrePath: string) => {
+          const g = loadGenre(genreFile, genrePath);
+          return g?.package?.archetypes ? new Set(((g.package.staples ?? []) as { id: string }[]).map((s) => s.id)) : undefined;
+        }
+      : undefined;
+  return { draw: draw.draw, svgToPng: raster.svgToPng, pageText: script.pageText, styleById: styles.styleById, imageSize: compose.imageSize, comicSummary: composition.comicSummary, sceneOptions: genres.sceneOptions as ((g: unknown, recent: string[], o: { seed?: string }) => unknown[]) | undefined, genreById: genres.genreById as (id: string) => unknown, castHint: casting?.castHint as ((seed: string) => string | undefined) | undefined, castOffer, memeExtras, misread, optionFor, pitches, cooldownStaples };
 }
 type Tt = Awaited<ReturnType<typeof tracetoonModules>>;
 
@@ -342,7 +356,7 @@ function pointAtPacketDiff(caseDir: string, packet: string): void {
 
 /** Records (or updates) what an in-flight comic holds: its pitches and players, then its pick and meme. */
 function hold(recent: Recent, key: string, option: Partial<GenreOption>): void {
-  const lead = option.isekaiCast?.lead.archetype;
+  const lead = (option.generatedCast ?? option.isekaiCast)?.lead.archetype;
   const pick = option.pick;
   const h: Hold = {
     scenes: pick ? (pick.pitch ? [pick.pitch.id] : []) : (option.pitches ?? []).map((p) => p.id),
@@ -457,7 +471,8 @@ async function oneComic(c: Case, sample: number, o: RoundOpts, tt: Tt, genreText
     const seen = recent.list.slice(0, RECENT_COUNT);
     writeFileSync(join(dir, 'recent.json'), JSON.stringify(seen.map((r) => r.id)) + '\n');
     // Round 14 on: per-repo cooldowns, with comics in flight counted as the newest.
-    const cooldown = tt.pitches ? benchCooldown(recent, new Set(((tt.pitches.STAPLES ?? []) as { id: string }[]).map((s) => s.id))) : undefined;
+    const stapleIds = tt.cooldownStaples?.(o.genre);
+    const cooldown = stapleIds ? benchCooldown(recent, stapleIds) : undefined;
     const packetArgs = {
       skillFiles: [join(o.skill, 'SKILL.md')],
       genre: o.genre,
@@ -819,7 +834,7 @@ export function splitClusters(clusters: string[][]): { withinCase: number; acros
 export async function runRound(o: RoundOpts) {
   checkRuntime(o.tracetoon);
   const tt = await tracetoonModules(o.tracetoon);
-  const genreText = readFileSync(o.genre, 'utf8');
+  const genreText = readFileSync(genreManifest(o.genre), 'utf8');
   const cases = loadCases(o.cases).filter(
     (c) => (o.split === 'all' || c.meta.split === o.split) && (!o.only || o.only.includes(c.meta.id)),
   );
@@ -847,7 +862,8 @@ export async function runRound(o: RoundOpts) {
     casesDir: o.cases,
     rubricVersion: RUBRIC_VERSION,
     skill: { path: o.skill, hash: treeHash(o.skill) },
-    genre: { path: o.genre, hash: sha256(genreText) },
+    // A package folder's identity is all of its files.
+    genre: { path: o.genre, hash: statSync(o.genre).isDirectory() ? treeHash(o.genre) : sha256(genreText) },
     tracetoon: o.tracetoon,
     runtimeHash: sha256([
       treeHash(join(o.tracetoon, 'src')),

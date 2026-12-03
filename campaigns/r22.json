@@ -1,0 +1,18 @@
+{
+  "name": "r22",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "arms": [
+    { "name": "r22-so-package", "label": "Space opera rebuilt as a researched genre package (Tracetoon #249): generated cast, assigned setting, trope offer", "genre": ".comicbench-cache/tracetoon-r22/genres/space-opera", "skill": ".comicbench-cache/skills/r22", "tracetoon": ".comicbench-cache/tracetoon-r22", "jobs": 6 },
+    { "name": "r22-so-old", "label": "Space opera as rc.53 ships it: lead persona, required archetype, meme offer", "genre": "genres/space-opera-rc53.md", "skill": ".comicbench-cache/skills/rc53", "tracetoon": ".comicbench-cache/tracetoon-rc53", "jobs": 6 },
+    { "name": "r22-release", "label": "Release configuration (rc.53 anime fantasy)", "genre": "genres/anime-isekai-plain.md", "skill": ".comicbench-cache/skills/rc53", "tracetoon": ".comicbench-cache/tracetoon-rc53", "jobs": 6 }
+  ],
+  "references": [],
+  "arenas": [["r22-so-old", "r22-so-package"], ["r22-release", "r22-so-package"]],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 4,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

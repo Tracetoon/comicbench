@@ -1,0 +1,29 @@
+{
+  "name": "r26",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r26-so-v23", "label": "Space opera v2.3: v2.2 plus fewer, bigger words (at most two short balloons a panel), an action beat carried by motion and one sound effect, broad poses with realistic faces, and endings that turn the situation (Tracetoon #271 at 755f9e7)", "genre": ".comicbench-cache/tracetoon-r26so/genres/space-opera", "skill": ".comicbench-cache/skills/r26so", "tracetoon": ".comicbench-cache/tracetoon-r26so", "jobs": 6 },
+    { "name": "r26-as-v1", "label": "Anime sci-fi v1: a full package (100 archetypes across retro, nineties and modern anime; era style candidates) for space anime and mecha (Tracetoon anime-scifi at 70f7710)", "genre": ".comicbench-cache/tracetoon-r26as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r26as", "tracetoon": ".comicbench-cache/tracetoon-r26as", "jobs": 6 },
+    { "name": "r26-mecha", "label": "Control: the one-file mecha genre on the same Tracetoon (what anime sci-fi replaces)", "genre": ".comicbench-cache/tracetoon-r26as/genres/mecha", "skill": ".comicbench-cache/skills/r26as", "tracetoon": ".comicbench-cache/tracetoon-r26as", "jobs": 6 }
+  ],
+  "references": [
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" },
+    { "round": "results/r25-so-v22", "label": "Round 25: space opera v2.2" },
+    { "round": "results/r22-release", "label": "Round 22: rc.53 anime-fantasy release" }
+  ],
+  "arenas": [
+    ["r23-so-package", "r26-so-v23"],
+    ["r25-so-v22", "r26-so-v23"],
+    ["r22-release", "r26-so-v23"],
+    ["r26-mecha", "r26-as-v1"],
+    ["r22-release", "r26-as-v1"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

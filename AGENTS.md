@@ -27,3 +27,6 @@ judges score it. The design is in [docs/plan.md](docs/plan.md).
 - **Run benchmark rounds with `comicbench campaign <spec>`,** not
   hand-written scripts. Specs live in `campaigns/`. Every model call goes
   through the gate in `src/gate.ts`; never bypass it.
+- **Build Tracetoon snapshots with `comicbench snapshot <name> --ref|--pr`,**
+  from a plain Tracetoon ref, never from a locally patched branch, so every
+  round's `tracetoonCommit` is a commit anyone can check out.

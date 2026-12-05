@@ -1,0 +1,25 @@
+{
+  "name": "r28",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r28-as-v12", "label": "Anime sci-fi v1.2: the PR's own technical twist made physical, joke hooks onto software moments, smaller casts (Tracetoon anime-scifi at 217d0c5)", "genre": ".comicbench-cache/tracetoon-r28as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r28as", "tracetoon": ".comicbench-cache/tracetoon-r28as", "jobs": 8 }
+  ],
+  "references": [
+    { "round": "results/r26-mecha", "label": "Round 26 control: the one-file mecha genre" },
+    { "round": "results/r27-as-v11", "label": "Round 27: anime sci-fi v1.1" },
+    { "round": "results/r22-release", "label": "Round 22: rc.53 anime-fantasy release" }
+  ],
+  "arenas": [
+    ["r26-mecha", "r28-as-v12"],
+    ["r27-as-v11", "r28-as-v12"],
+    ["r22-release", "r28-as-v12"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "r28-probe",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r28p-retro", "label": "Anime sci-fi v1.2's scripts redrawn: retro (late-1970s–80s TV cel anime)", "genre": ".comicbench-cache/tracetoon-r28as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r28as", "tracetoon": ".comicbench-cache/tracetoon-r28as", "jobs": 12, "scriptsFrom": "results/r28-as-v12", "style": "anime-scifi-retro" },
+    { "name": "r28p-nineties", "label": "Anime sci-fi v1.2's scripts redrawn: nineties (1990s cel anime)", "genre": ".comicbench-cache/tracetoon-r28as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r28as", "tracetoon": ".comicbench-cache/tracetoon-r28as", "jobs": 12, "scriptsFrom": "results/r28-as-v12", "style": "anime-scifi-nineties" },
+    { "name": "r28p-modern", "label": "Anime sci-fi v1.2's scripts redrawn: modern (digital anime, 2007 on)", "genre": ".comicbench-cache/tracetoon-r28as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r28as", "tracetoon": ".comicbench-cache/tracetoon-r28as", "jobs": 12, "scriptsFrom": "results/r28-as-v12", "style": "anime-scifi-modern" }
+  ],
+  "references": [
+    { "round": "results/r28-as-v12", "label": "Round 28: anime sci-fi v1.2 as drawn (styles by the lead's era)" }
+  ],
+  "arenas": [
+    ["r28-as-v12", "r28p-retro", "matched"],
+    ["r28-as-v12", "r28p-nineties", "matched"],
+    ["r28-as-v12", "r28p-modern", "matched"],
+    ["r28p-retro", "r28p-nineties", "matched"],
+    ["r28p-retro", "r28p-modern", "matched"],
+    ["r28p-nineties", "r28p-modern", "matched"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 20,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

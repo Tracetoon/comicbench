@@ -71,6 +71,22 @@ CLI signed in, and a Tracetoon source checkout with `comic check --file` for
 linting and drawing (Tracetoon's own `scripts/comic-draw.ts` on the Codex image
 route).
 
+Build that Tracetoon from a plain ref with `snapshot`: it archives a branch,
+tag, commit or pull request head of a Tracetoon checkout into
+`.comicbench-cache/tracetoon-<name>`, installs its dependencies, copies its
+draw-cartoon skill to `.comicbench-cache/skills/<name>`, records the commit in
+`snapshot.json` (and each round's manifest as `tracetoonCommit`), and refuses
+a runtime without `comic check --file` (Tracetoon after PR #199):
+
+```sh
+bun src/cli.ts snapshot v22 --pr 251 --tracetoon ../tracetoon
+bun src/cli.ts snapshot main-2026-12-05 --ref origin/main --tracetoon ../tracetoon
+```
+
+A snapshot is never rebuilt in place, because rounds pin its runtime hash: a
+new commit gets a new name. Name the printed folders in a campaign arm's
+`tracetoon` and `skill`.
+
 ```sh
 bun src/cli.ts run --cases cases-local --split dev \
   --skill <draw-cartoon skill folder> --genre genres/space-opera.md \

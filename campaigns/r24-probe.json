@@ -1,0 +1,30 @@
+{
+  "name": "r24-probe",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r24-modern-moody", "label": "Round 23 v2's scripts redrawn: modern space-saga comic, moody color (one mood color per scene, deep shadows, darker sets)", "genre": ".comicbench-cache/tracetoon-r24-probe/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r24-probe", "jobs": 12, "scriptsFrom": "results/r23-so-v2", "style": "space-modern-moody" },
+    { "name": "r24-modern-bright", "label": "Round 23 v2's scripts redrawn: modern space-saga comic, bright color (bright local colors, even light, open sets)", "genre": ".comicbench-cache/tracetoon-r24-probe/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r24-probe", "jobs": 12, "scriptsFrom": "results/r23-so-v2", "style": "space-modern-bright" },
+    { "name": "r24-classic", "label": "Round 23 v2's scripts redrawn: classic space-saga comic (1970s-80s newsstand page: brush-and-pen inks, flat printed color, light halftone)", "genre": ".comicbench-cache/tracetoon-r24-probe/genres/space-opera", "skill": ".comicbench-cache/skills/r23", "tracetoon": ".comicbench-cache/tracetoon-r24-probe", "jobs": 12, "scriptsFrom": "results/r23-so-v2", "style": "space-classic" }
+  ],
+  "references": [
+    { "round": "results/r23-so-v2", "label": "Round 23: space opera v2 as drawn (31 space-cinematic, 6 space-anime, 3 painted space-classic)" },
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" }
+  ],
+  "arenas": [
+    ["r23-so-v2", "r24-modern-moody", "matched"],
+    ["r23-so-v2", "r24-modern-bright", "matched"],
+    ["r23-so-v2", "r24-classic", "matched"],
+    ["r24-modern-bright", "r24-modern-moody", "matched"],
+    ["r23-so-package", "r24-modern-moody", "matched"],
+    ["r23-so-package", "r24-modern-bright", "matched"],
+    ["r23-so-package", "r24-classic", "matched"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 20,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

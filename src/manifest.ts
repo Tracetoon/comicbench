@@ -19,6 +19,8 @@ export interface RoundManifest {
   skill: { path: string; hash: string };
   genre: { path: string; hash: string };
   tracetoon: string;
+  /** The Tracetoon commit of the snapshot (`comicbench snapshot`), when known. */
+  tracetoonCommit?: string;
   authorIsolation: string;
   /** A restyle arm: another round's scripts drawn again in one style. */
   restyle?: { from: string; fromRuntimeHash: string; style: string };

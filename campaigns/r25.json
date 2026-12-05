@@ -1,0 +1,27 @@
+{
+  "name": "r25",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r25-so-v22", "label": "Space opera v2.2: western-only (no anime era), 39 leads (11 classic), action pages always slanted, energetic space-modern action and lettering, callback and comeback endings (Tracetoon space-opera-v22, snapshot r25)", "genre": ".comicbench-cache/tracetoon-r25/genres/space-opera", "skill": ".comicbench-cache/skills/r25", "tracetoon": ".comicbench-cache/tracetoon-r25", "jobs": 6 },
+    { "name": "r25-so-restyle", "label": "Round 24 v2.1's scripts redrawn on the v2.2 runtime in space-modern: the art and layout changes alone (slanted action gutters, no contradictory slant lines, energetic space-modern)", "genre": ".comicbench-cache/tracetoon-r25/genres/space-opera", "skill": ".comicbench-cache/skills/r24", "tracetoon": ".comicbench-cache/tracetoon-r25", "jobs": 12, "scriptsFrom": "results/r24-so-v21", "style": "space-modern" }
+  ],
+  "references": [
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" },
+    { "round": "results/r24-so-v21", "label": "Round 24: space opera v2.1" },
+    { "round": "results/r22-release", "label": "Round 22: rc.53 anime-fantasy release" }
+  ],
+  "arenas": [
+    ["r23-so-package", "r25-so-v22"],
+    ["r24-so-v21", "r25-so-v22"],
+    ["r22-release", "r25-so-v22"],
+    ["r24-so-v21", "r25-so-restyle", "matched"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

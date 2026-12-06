@@ -1,0 +1,30 @@
+{
+  "name": "r27",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r27-so-v24", "label": "Space opera v2.4 (confirming round): v2.3's western cast, refilled lead pool and new art and layout, with v2.1's script guidance (Tracetoon #271 at 36087f8)", "genre": ".comicbench-cache/tracetoon-r27so/genres/space-opera", "skill": ".comicbench-cache/skills/r27so", "tracetoon": ".comicbench-cache/tracetoon-r27so", "jobs": 6 },
+    { "name": "r27-as-v11", "label": "Anime sci-fi v1.1: joke-first visual gags, smaller casts, out where the action is (Tracetoon anime-scifi at 84c0fb0)", "genre": ".comicbench-cache/tracetoon-r27as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r27as", "tracetoon": ".comicbench-cache/tracetoon-r27as", "jobs": 6 }
+  ],
+  "references": [
+    { "round": "results/r23-so-package", "label": "Round 23 control: #249's space opera package, redrawn" },
+    { "round": "results/r24-so-v21", "label": "Round 24: space opera v2.1" },
+    { "round": "results/r26-so-v23", "label": "Round 26: space opera v2.3" },
+    { "round": "results/r26-mecha", "label": "Round 26 control: the one-file mecha genre" },
+    { "round": "results/r26-as-v1", "label": "Round 26: anime sci-fi v1" }
+  ],
+  "arenas": [
+    ["r23-so-package", "r27-so-v24"],
+    ["r26-so-v23", "r27-so-v24"],
+    ["r24-so-v21", "r27-so-v24"],
+    ["r26-mecha", "r27-as-v11"],
+    ["r26-as-v1", "r27-as-v11"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}

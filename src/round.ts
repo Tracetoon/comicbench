@@ -16,6 +16,7 @@
  * through Codex (src/codex.ts). Steps whose outputs exist are skipped, so a
  * round resumes where it stopped.
  */
+import { readSnapshot } from './snapshot.ts';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { caseProblems, loadCases, sha256, type Case } from './cases.ts';
@@ -165,10 +166,11 @@ function readJson<T>(path: string): T | undefined {
   return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8').replace(/^﻿/, '')) as T) : undefined;
 }
 
-function checkRuntime(tracetoon: string) {
+/** A Tracetoon runtime a round can use: its `comic check` lints a comic.json outside a run (`--file`). */
+export function checkRuntime(tracetoon: string) {
   const check = Bun.spawnSync(['bun', join(tracetoon, 'src', 'cli.ts'), 'comic', 'check', '--help'], { stdout: 'pipe', stderr: 'pipe' });
   if (check.exitCode !== 0 || !check.stdout.toString().includes('--file')) {
-    throw new Error('The shared Tracetoon runtime must support comic check --file before a round can start.');
+    throw new Error(`The Tracetoon runtime at ${tracetoon} must support comic check --file (Tracetoon PR #199) before a round can start.`);
   }
 }
 
@@ -910,6 +912,8 @@ export async function runRound(o: RoundOpts) {
     // A package folder's identity is all of its files.
     genre: { path: o.genre, hash: statSync(o.genre).isDirectory() ? treeHash(o.genre) : sha256(genreText) },
     tracetoon: o.tracetoon,
+    // Which Tracetoon commit the snapshot is, when `comicbench snapshot` made it (informational).
+    ...(readSnapshot(o.tracetoon) ? { tracetoonCommit: readSnapshot(o.tracetoon)!.commit } : {}),
     runtimeHash: sha256([
       treeHash(join(o.tracetoon, 'src')),
       sha256(readFileSync(join(o.tracetoon, 'scripts', 'comic-draw.ts'))),
@@ -937,6 +941,8 @@ export async function runRound(o: RoundOpts) {
   const prior = readJson<RoundManifest & { startedAt: string }>(manifestFile);
   if (prior) {
     for (const key of Object.keys(manifest) as (keyof RoundManifest)[]) {
+      // Informational: rounds started before snapshots recorded their commit still resume.
+      if (key === 'tracetoonCommit') continue;
       if (JSON.stringify(prior[key]) !== JSON.stringify(manifest[key])) {
         throw new Error(`${o.out} holds a round with different ${key}; use a new --out`);
       }

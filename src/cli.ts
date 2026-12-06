@@ -5,6 +5,7 @@
  *   comicbench validate [cases-dir]
  *   comicbench packet <case-dir> --skill <file> [--skill <file>...] --genre <genre.md> --out <dir>
  *   comicbench score <run-dir>
+ *   comicbench snapshot <name> (--ref <ref> | --pr <n>) [--tracetoon <checkout>]
  *
  * The author, drawing and judging runners come next (docs/plan.md, Phase 2).
  */
@@ -363,6 +364,22 @@ if (import.meta.main) {
       console.log(`  Genre cast: ${coverage(s.genreCast.offGenre)} comics with an off-genre character, ${coverage(s.genreCast.stylingTells)} with a styling tell; required archetype on the page ${coverage(s.genreCast.requiredOnPage)} of ${s.genreCast.required}`);
       for (const c of s.genreCast.offGenreCharacters.slice(0, 12)) console.log(`    off-genre: ${c}`);
       if (s.cast) console.log(`  Cast offers: ${s.cast.withPersonas}/${s.cast.comics} scripts list personas, ${s.cast.distinctUsed} distinct used, largest ${pct(s.cast.topShare ?? NaN)}, ${s.cast.outsideOffer} outside the offer; side-only ${s.cast.sideOnlyKept}/${s.cast.sideOnly} kept to side characters`);
+    } else if (cmd === 'snapshot') {
+      const name = positional[0];
+      const ref = flags.get('ref')?.[0];
+      const pr = flags.get('pr')?.[0];
+      if (!name || (!ref && !pr))
+        throw new Error('usage: comicbench snapshot <name> (--ref <branch|tag|commit> | --pr <number>) [--tracetoon <checkout>] [--cache .comicbench-cache]');
+      const { snapshot } = await import('./snapshot.ts');
+      const s = snapshot({
+        name,
+        ...(ref ? { ref } : {}),
+        ...(pr ? { pr: Number(pr) } : {}),
+        repo: flags.get('tracetoon')?.[0] ?? process.env.COMICBENCH_TRACETOON ?? resolve('..', 'tracetoon'),
+        cache: flags.get('cache')?.[0] ?? '.comicbench-cache',
+      });
+      console.log(`${s.reused ? 'Already built' : 'Built'} ${s.name}: ${s.ref} at ${s.commit.slice(0, 12)}`);
+      console.log(`  campaign arm: "tracetoon": "${s.tracetoon}", "skill": "${s.skill}"`);
     } else if (cmd === 'campaign') {
       const specFile = positional[0];
       if (!specFile) throw new Error('usage: comicbench campaign <spec.json> [--slots 24] [--judge-slots 12] [--draw-slots 24] [--canary 3] [--keep-awake off]');

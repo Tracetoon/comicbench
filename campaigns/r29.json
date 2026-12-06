@@ -1,0 +1,25 @@
+{
+  "name": "r29",
+  "cases": "cases-local",
+  "split": "dev",
+  "samples": 2,
+  "model": "gpt-6.2-sol",
+  "arms": [
+    { "name": "r29-as-v13", "label": "Anime sci-fi v1.3: 30 classic mecha cast like characters (nods to design families), crossover preset, plus v1.2's PR-tied jokes (Tracetoon anime-scifi at 23022d8)", "genre": ".comicbench-cache/tracetoon-r29as/genres/anime-scifi", "skill": ".comicbench-cache/skills/r29as", "tracetoon": ".comicbench-cache/tracetoon-r29as", "jobs": 8 }
+  ],
+  "references": [
+    { "round": "results/r26-mecha", "label": "Round 26 control: the one-file mecha genre" },
+    { "round": "results/r27-as-v11", "label": "Round 27: anime sci-fi v1.1 (the human judges' preference)" },
+    { "round": "results/r28-as-v12", "label": "Round 28: anime sci-fi v1.2" }
+  ],
+  "arenas": [
+    ["r26-mecha", "r29-as-v13"],
+    ["r27-as-v11", "r29-as-v13"],
+    ["r28-as-v12", "r29-as-v13"]
+  ],
+  "canary": 3,
+  "slots": 12,
+  "judgeSlots": 6,
+  "drawSlots": 16,
+  "reviewTracetoon": ".comicbench-cache/tracetoon-rc53"
+}
